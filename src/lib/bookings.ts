@@ -92,7 +92,7 @@ function assertBookingInput(input: BookingInput) {
   }
 
   if (!isBookingTimeSlot(time)) {
-    throw new Error("Horário inválido.");
+    throw new Error("Horário inválido. Escolha um horário disponível da agenda.");
   }
 }
 

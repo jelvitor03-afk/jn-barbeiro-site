@@ -157,9 +157,10 @@ export function BookingForm({ services, selectedService, whatsappNumber }: Booki
 
     try {
       const selectedSlot = slots.find((slot) => slot.time === form.time);
+      const isOfficialTime = BOOKING_TIME_SLOTS.includes(form.time as (typeof BOOKING_TIME_SLOTS)[number]);
 
-      if (!selectedSlot?.available) {
-        throw new Error("Escolha um horário disponível.");
+      if (!isOfficialTime || !selectedSlot?.available) {
+        throw new Error("Escolha um horário disponível da agenda.");
       }
 
       const response = await fetch("/api/bookings", {

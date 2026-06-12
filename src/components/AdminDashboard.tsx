@@ -125,10 +125,16 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
   const [settings, setSettings] = useState<GeneralSettings>(initialConfig.settings);
   const [newService, setNewService] = useState(emptyService);
   const [newGalleryItem, setNewGalleryItem] = useState(emptyGalleryItem);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadTitle, setUploadTitle] = useState("");
+  const [uploadCategory, setUploadCategory] = useState<GalleryItem["category"]>("corte");
+  const [uploadAsHero, setUploadAsHero] = useState(false);
+  const [uploadInputKey, setUploadInputKey] = useState(0);
   const [filters, setFilters] = useState({ status: "Todos", date: "", search: "" });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const exportUrl = useMemo(() => buildExportUrl(filters), [filters]);
   const statusSummary = useMemo(
@@ -305,6 +311,48 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
       showNotice("Imagem adicionada.");
     } catch (requestError) {
       showError(requestError);
+    }
+  }
+
+  async function uploadGalleryImage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!uploadFile) {
+      showError(new Error("Escolha uma imagem JPEG, PNG ou WebP para enviar."));
+      return;
+    }
+
+    setIsUploadingImage(true);
+
+    try {
+      const formData = new FormData();
+      formData.set("file", uploadFile);
+      formData.set("title", uploadTitle);
+      formData.set("category", uploadCategory);
+      formData.set("isHero", String(uploadAsHero));
+
+      const payload = await readJson<{ item: GalleryItem }>(
+        await fetch("/api/admin/gallery/upload", {
+          method: "POST",
+          body: formData,
+        }),
+      );
+      setConfig((current) => ({
+        ...current,
+        gallery: payload.item.isHero
+          ? [...current.gallery.map((item) => ({ ...item, isHero: false })), payload.item]
+          : [...current.gallery, payload.item],
+      }));
+      setUploadFile(null);
+      setUploadTitle("");
+      setUploadCategory("corte");
+      setUploadAsHero(false);
+      setUploadInputKey((current) => current + 1);
+      showNotice("Imagem enviada e adicionada à galeria.");
+    } catch (requestError) {
+      showError(requestError);
+    } finally {
+      setIsUploadingImage(false);
     }
   }
 
@@ -684,9 +732,55 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
 
         {activeTab === "gallery" ? (
           <section className="mt-6 grid gap-5">
-            <form onSubmit={createGalleryItem} className="rounded-lg border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+            <form onSubmit={uploadGalleryImage} className="rounded-lg border border-copper/20 bg-white/[0.04] p-4 sm:p-5">
               <h2 className="text-2xl font-bold text-white">Galeria</h2>
-              <p className="mt-1 text-sm text-white/58">MVP: adicionar imagem por URL ou caminho em public/images/gallery.</p>
+              <p className="mt-1 text-sm text-white/58">Envie imagens pelo painel. Funciona no celular e grava no Supabase Storage.</p>
+              <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <AdminField label="Arquivo de imagem">
+                  <input
+                    key={uploadInputKey}
+                    className="field px-3 py-2"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    required
+                    onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
+                  />
+                </AdminField>
+                <AdminField label="Título">
+                  <input
+                    className="field px-3 py-2"
+                    value={uploadTitle}
+                    onChange={(event) => setUploadTitle(event.target.value)}
+                    placeholder="Imagem da barbearia"
+                  />
+                </AdminField>
+                <AdminField label="Categoria">
+                  <select className="field px-3 py-2" value={uploadCategory} onChange={(event) => setUploadCategory(event.target.value as GalleryItem["category"])}>
+                    {GALLERY_CATEGORIES.map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
+                  </select>
+                </AdminField>
+                <div className="flex items-end">
+                  <button
+                    type="submit"
+                    disabled={isUploadingImage}
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-copper px-4 py-2 text-sm font-bold text-ink hover:bg-[#B8ADFF] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isUploadingImage ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
+                    Enviar nova imagem
+                  </button>
+                </div>
+              </div>
+              <label className="mt-3 flex items-center gap-2 text-sm text-white/76">
+                <input type="checkbox" checked={uploadAsHero} onChange={(event) => setUploadAsHero(event.target.checked)} />
+                Usar como imagem principal
+              </label>
+            </form>
+
+            <form onSubmit={createGalleryItem} className="rounded-lg border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+              <h3 className="text-lg font-bold text-white">Adicionar por URL ou path</h3>
+              <p className="mt-1 text-sm text-white/58">Opção manual para imagem já hospedada ou arquivo em public/images/gallery.</p>
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <AdminField label="URL ou path">
                   <input className="field px-3 py-2" required value={newGalleryItem.src} onChange={(event) => setNewGalleryItem((current) => ({ ...current, src: event.target.value }))} placeholder="/images/gallery/work-01.svg" />
@@ -758,6 +852,15 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
                     </label>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => saveGalleryItem(item, { isHero: true })}
+                      disabled={item.isHero}
+                      className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md border border-copper/30 bg-copper/10 px-4 py-2 text-sm font-bold text-white hover:bg-copper/20 disabled:cursor-not-allowed disabled:opacity-55"
+                    >
+                      <ImagePlus className="size-4" aria-hidden />
+                      {item.isHero ? "Imagem principal" : "Usar como imagem principal"}
+                    </button>
                     <button type="button" onClick={() => saveGalleryItem(item)} className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md bg-copper px-4 py-2 text-sm font-bold text-ink hover:bg-[#B8ADFF]">
                       <Save className="size-4" aria-hidden />
                       Guardar

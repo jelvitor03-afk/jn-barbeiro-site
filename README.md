@@ -44,6 +44,8 @@ Produção deve usar Supabase. Sem Supabase configurado, o app usa JSON local ap
 
 O MVP grava marcações na tabela `bookings`. Serviços, galeria e configurações editáveis são persistidos no registro `site_config` como JSON; as tabelas `services` e `gallery_images` ficam preparadas para normalização futura.
 
+O `schema.sql` também cria/configura o bucket público `site-images` no Supabase Storage, com limite de 5MB e MIME types `image/jpeg`, `image/png` e `image/webp`. O upload pelo painel usa `SUPABASE_SERVICE_ROLE_KEY` somente no backend; nunca exponha essa chave no frontend.
+
 ## Publicar na Vercel
 
 1. Envie o projeto para um repositório Git.
@@ -60,11 +62,15 @@ Em `/admin`, o barbeiro consegue ver marcações, alterar status, abrir WhatsApp
 
 As imagens autorizadas foram colocadas em `public/images/gallery/authorized`.
 
-Para trocar ou adicionar imagens no MVP:
+Para trocar ou adicionar imagens pelo painel:
 
-1. Coloque o arquivo em `public/images/gallery`.
-2. No painel, use o path, por exemplo `/images/gallery/nova-foto.jpeg`.
-3. Marque se está ativa e se deve ser destaque do hero.
+1. Configure o Supabase e execute `supabase/schema.sql`.
+2. Acesse `/admin`, aba "Galeria".
+3. Use "Enviar nova imagem" para escolher uma imagem do computador ou celular.
+4. Opcionalmente marque "Usar como imagem principal" para trocar o topo da landing.
+5. Em imagens existentes, use "Usar como imagem principal" para promover a foto ao hero.
+
+Também existe a opção manual por URL/path para imagem já hospedada ou arquivo em `public/images/gallery`, por exemplo `/images/gallery/nova-foto.jpeg`.
 
 Não use imagem de cliente ou menor de idade sem autorização expressa do cliente/responsável.
 
@@ -74,10 +80,9 @@ O WhatsApp e Instagram podem ser alterados pelo painel em "Configurações do si
 
 ## Limitações do MVP
 
-- Upload real de imagem ainda não existe; usa URL/path local.
 - Serviços e galeria são persistidos em `site_config` JSON no Supabase, não nas tabelas normalizadas.
 - Login é por senha única de admin, sem múltiplos usuários.
-- Não há calendário com bloqueio automático de horários.
+- A disponibilidade usa slots fixos de 30 minutos; não há agenda avançada por colaborador, férias ou exceções.
 
 ## Checklist de entrega ao cliente
 

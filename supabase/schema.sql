@@ -73,6 +73,38 @@ where status <> 'Cancelado';
 create index if not exists gallery_images_order_idx
 on public.gallery_images (display_order);
 
+-- Supabase Storage para upload real de imagens pelo painel.
+-- O bucket fica público porque a landing precisa exibir as imagens diretamente.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'site-images',
+  'site-images',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']::text[]
+)
+on conflict (id) do update
+set
+  public = true,
+  file_size_limit = 5242880,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']::text[];
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'site-images public read'
+  ) then
+    create policy "site-images public read"
+    on storage.objects
+    for select
+    using (bucket_id = 'site-images');
+  end if;
+end $$;
+
 alter table public.bookings enable row level security;
 alter table public.site_config enable row level security;
 alter table public.services enable row level security;

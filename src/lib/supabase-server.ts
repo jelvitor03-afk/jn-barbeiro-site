@@ -2,6 +2,20 @@ import { createClient } from "@supabase/supabase-js";
 
 type LooseSupabaseClient = {
   from: (table: string) => any;
+  storage: {
+    from: (bucket: string) => {
+      upload: (
+        path: string,
+        body: Buffer | ArrayBuffer | Blob,
+        options?: {
+          cacheControl?: string;
+          contentType?: string;
+          upsert?: boolean;
+        },
+      ) => Promise<{ data: unknown; error: { message: string } | null }>;
+      getPublicUrl: (path: string) => { data: { publicUrl: string } };
+    };
+  };
 };
 
 let cachedClient: LooseSupabaseClient | null = null;
