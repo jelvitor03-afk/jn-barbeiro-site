@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de barba com contorno">
+  <defs>
+    <linearGradient id="bg" x1="1" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#111"/>
+      <stop offset=".5" stop-color="#242424"/>
+      <stop offset="1" stop-color="#090909"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M130 145 C260 70 560 70 675 215 L640 860 C495 935 280 935 130 855 Z" fill="#0b0b0b" opacity=".84"/>
+  <path d="M282 190 C385 105 560 150 592 295 C630 470 520 675 400 730 C280 675 196 472 228 305 C236 258 254 220 282 190Z" fill="#f4f0e8"/>
+  <path d="M260 410 C310 470 350 505 400 505 C450 505 495 470 540 410 C540 555 485 710 400 778 C315 710 260 555 260 410Z" fill="#111"/>
+  <path d="M258 320 C370 270 480 275 592 306 C595 245 560 190 500 163 C412 123 300 155 260 255 C252 276 250 298 258 320Z" fill="#090909"/>
+  <path d="M272 410 C315 488 352 530 400 530 C448 530 488 488 528 410" fill="none" stroke="#b78645" stroke-width="11" stroke-linecap="round"/>
+  <path d="M320 818 L480 818" stroke="#8f1d1d" stroke-width="24" stroke-linecap="round"/>
+</svg>

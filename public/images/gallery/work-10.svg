@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de acabamento com navalha">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#202020"/>
+      <stop offset=".55" stop-color="#080808"/>
+      <stop offset="1" stop-color="#311010"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#f4f0e8"/>
+      <stop offset=".6" stop-color="#b78645"/>
+      <stop offset="1" stop-color="#8f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M0 710 C180 660 260 760 410 720 C570 678 620 555 800 600 L800 1000 L0 1000 Z" fill="#101010"/>
+  <path d="M286 190 C395 95 580 160 606 304 C630 435 535 545 405 542 C280 539 210 435 232 318 C241 270 258 228 286 190Z" fill="#f4f0e8"/>
+  <path d="M286 190 C394 75 595 135 630 300 C508 282 398 288 242 352 C236 288 252 232 286 190Z" fill="#090909"/>
+  <path d="M242 352 C372 300 505 288 630 300 C630 340 624 375 608 410 C488 405 360 430 238 493 C215 438 218 390 242 352Z" fill="#171717"/>
+  <path d="M190 785 L610 785" stroke="url(#metal)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M300 825 L500 870" stroke="#f4f0e8" stroke-width="16" stroke-linecap="round" opacity=".35"/>
+  <circle cx="228" cy="785" r="18" fill="#0d0d0d"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de corte texturizado">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1">
+      <stop offset="0" stop-color="#181818"/>
+      <stop offset=".58" stop-color="#080808"/>
+      <stop offset="1" stop-color="#8f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M95 105 H705 V895 H95 Z" fill="#111" stroke="#323232" stroke-width="3"/>
+  <path d="M288 205 C395 105 590 165 614 315 C634 440 535 548 402 545 C278 542 210 438 232 318 C240 270 256 232 288 205Z" fill="#f4f0e8"/>
+  <path d="M285 207 C340 120 460 105 540 150 C592 178 625 228 635 305 C505 270 397 292 240 360 C235 298 250 242 285 207Z" fill="#090909"/>
+  <path d="M295 212 L250 330 M355 150 L318 318 M420 132 L392 300 M492 145 L470 305 M560 180 L535 320" stroke="#1c1c1c" stroke-width="26" stroke-linecap="round"/>
+  <path d="M245 360 C375 302 505 290 635 305 C634 342 628 372 614 405 C492 400 365 428 238 496 C215 438 218 392 245 360Z" fill="#171717"/>
+  <path d="M195 790 L605 790" stroke="#b78645" stroke-width="28" stroke-linecap="round"/>
+  <path d="M255 845 L545 845" stroke="#f4f0e8" stroke-width="12" stroke-linecap="round" opacity=".32"/>
+</svg>

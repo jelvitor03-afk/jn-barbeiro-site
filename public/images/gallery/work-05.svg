@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de corte e finalização">
+  <defs>
+    <linearGradient id="bg" x1="1" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#272727"/>
+      <stop offset=".55" stop-color="#090909"/>
+      <stop offset="1" stop-color="#8f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="235" cy="770" r="210" fill="#b78645" opacity=".14"/>
+  <circle cx="600" cy="180" r="170" fill="#8f1d1d" opacity=".18"/>
+  <path d="M285 185 C402 78 602 160 610 310 C618 455 520 560 400 555 C275 550 205 445 228 315 C236 265 256 220 285 185Z" fill="#f4f0e8"/>
+  <path d="M285 185 C394 60 604 130 630 302 C510 285 405 287 235 352 C233 282 252 222 285 185Z" fill="#0a0a0a"/>
+  <path d="M250 352 C390 300 505 292 630 302 C628 345 620 380 602 420 C480 410 360 430 240 492 C218 438 220 388 250 352Z" fill="#181818"/>
+  <path d="M300 525 C380 585 502 565 578 482 C548 622 482 690 395 690 C326 690 292 610 300 525Z" fill="#111"/>
+  <path d="M175 805 L625 805" stroke="#f4f0e8" stroke-width="18" stroke-linecap="round" opacity=".35"/>
+  <path d="M250 850 L550 850" stroke="#b78645" stroke-width="26" stroke-linecap="round"/>
+</svg>

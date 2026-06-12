@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de barba alinhada">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#171717"/>
+      <stop offset=".6" stop-color="#080808"/>
+      <stop offset="1" stop-color="#2a1510"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect x="72" y="95" width="656" height="810" rx="8" fill="#0f0f0f" stroke="#2c2c2c" stroke-width="4"/>
+  <path d="M278 195 C365 108 537 154 570 280 C610 430 524 650 400 700 C275 650 198 432 230 292 C238 254 254 221 278 195Z" fill="#f4f0e8"/>
+  <path d="M260 410 C308 475 345 505 400 505 C456 505 500 470 540 410 C540 555 488 700 400 760 C312 700 260 555 260 410Z" fill="#111"/>
+  <path d="M254 325 C360 284 462 280 570 305 C575 250 545 198 492 170 C405 120 290 158 254 260 C248 280 247 303 254 325Z" fill="#090909"/>
+  <path d="M290 470 C350 520 452 520 512 470" fill="none" stroke="#b78645" stroke-width="12" stroke-linecap="round"/>
+  <path d="M208 815 L592 815" stroke="#8f1d1d" stroke-width="26" stroke-linecap="round"/>
+</svg>

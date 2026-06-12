@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de design lateral">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#080808"/>
+      <stop offset=".5" stop-color="#151515"/>
+      <stop offset="1" stop-color="#8f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M105 880 C185 660 125 470 225 295 C310 145 540 112 650 245 C745 360 705 610 590 765 C475 920 250 925 105 880Z" fill="#111"/>
+  <path d="M288 198 C390 112 570 162 605 300 C636 425 540 540 410 540 C285 540 210 438 230 318 C238 270 256 230 288 198Z" fill="#f4f0e8"/>
+  <path d="M287 198 C390 85 590 142 628 300 C498 275 390 288 240 355 C235 292 252 235 287 198Z" fill="#090909"/>
+  <path d="M240 355 C365 300 500 285 628 300 C628 335 622 368 608 402 C485 400 360 425 238 492 C215 438 218 392 240 355Z" fill="#181818"/>
+  <path d="M215 620 C310 555 410 552 495 490 C555 446 585 390 650 360" stroke="#b78645" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M245 675 C345 608 455 600 555 530" stroke="#f4f0e8" stroke-width="8" stroke-linecap="round" fill="none" opacity=".5"/>
+  <path d="M308 730 C405 685 515 675 620 705" stroke="#8f1d1d" stroke-width="20" stroke-linecap="round" fill="none"/>
+</svg>

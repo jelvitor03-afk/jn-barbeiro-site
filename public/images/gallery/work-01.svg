@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Placeholder premium de degradê limpo">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#070707"/>
+      <stop offset=".54" stop-color="#171717"/>
+      <stop offset="1" stop-color="#471111"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="0" x2="1">
+      <stop offset="0" stop-color="#f7f1e4"/>
+      <stop offset="1" stop-color="#b78645"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M0 770 C180 690 260 780 410 720 C570 660 640 520 800 570 L800 1000 L0 1000 Z" fill="#0d0d0d"/>
+  <circle cx="520" cy="245" r="170" fill="#b78645" opacity=".12"/>
+  <path d="M255 215 C375 120 560 175 585 320 C604 435 520 525 414 525 C300 525 220 430 232 318 C236 277 244 244 255 215Z" fill="#f4f0e8" opacity=".94"/>
+  <path d="M255 215 C350 80 575 130 610 285 C500 260 390 260 235 325 C236 277 244 244 255 215Z" fill="#0a0a0a"/>
+  <path d="M244 318 C350 268 480 250 610 285 C620 330 616 372 602 410 C496 392 377 405 250 465 C226 418 225 365 244 318Z" fill="#151515"/>
+  <path d="M278 493 C340 540 460 562 557 482 C535 586 468 650 382 650 C326 650 286 590 278 493Z" fill="#111"/>
+  <rect x="160" y="705" width="480" height="32" rx="16" fill="url(#blade)"/>
+  <rect x="250" y="750" width="300" height="22" rx="11" fill="#f4f0e8" opacity=".18"/>
+</svg>
