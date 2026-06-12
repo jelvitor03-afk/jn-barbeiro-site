@@ -2,12 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import type { BookingInput } from "@/lib/booking-types";
-import { createBooking, filterBookings, listBookings } from "@/lib/bookings";
+import { createBooking, filterBookings, getBookingAvailability, listBookings } from "@/lib/bookings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
+  if (request.nextUrl.searchParams.get("availability") === "1") {
+    try {
+      const date = request.nextUrl.searchParams.get("date") ?? "";
+      return NextResponse.json(await getBookingAvailability(date));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível consultar a disponibilidade.";
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+  }
+
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }

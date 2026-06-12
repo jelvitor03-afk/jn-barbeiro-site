@@ -2,7 +2,15 @@ import { randomUUID } from "crypto";
 import { mkdir, readFile, rename, writeFile } from "fs/promises";
 import path from "path";
 
-import { BOOKING_STATUSES, type Booking, type BookingInput, type BookingStatus } from "@/lib/booking-types";
+import {
+  BOOKING_STATUSES,
+  BOOKING_TIME_SLOTS,
+  type Booking,
+  type BookingAvailabilitySlot,
+  type BookingInput,
+  type BookingStatus,
+  type BookingTimeSlot,
+} from "@/lib/booking-types";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 
 type BookingFilters = {
@@ -24,6 +32,9 @@ type SupabaseBookingRow = {
   updated_at: string;
 };
 
+const SLOT_TAKEN_MESSAGE = "Este horário acabou de ser preenchido. Escolha outro horário.";
+let createBookingQueue = Promise.resolve();
+
 function getDataFilePath() {
   const configured = process.env.BOOKINGS_DATA_FILE?.trim();
   return configured ? path.resolve(process.cwd(), configured) : path.join(process.cwd(), "data", "bookings.json");
@@ -36,6 +47,30 @@ function sanitizeText(value: unknown, maxLength = 500) {
     .slice(0, maxLength);
 }
 
+function parseDateParts(date: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, year, month, day] = match;
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
+function isSunday(date: string) {
+  const parsed = parseDateParts(date);
+  return parsed ? parsed.getDay() === 0 : false;
+}
+
+function isBookingTimeSlot(value: string): value is BookingTimeSlot {
+  return BOOKING_TIME_SLOTS.includes(value as BookingTimeSlot);
+}
+
+function isOccupiedStatus(status: BookingStatus) {
+  return status !== "Cancelado";
+}
+
 function assertBookingInput(input: BookingInput) {
   const required: Array<keyof BookingInput> = ["name", "phone", "service", "date", "time"];
 
@@ -43,6 +78,21 @@ function assertBookingInput(input: BookingInput) {
     if (!sanitizeText(input[key], 120)) {
       throw new Error(`Campo obrigatório em falta: ${key}`);
     }
+  }
+
+  const date = sanitizeText(input.date, 30);
+  const time = sanitizeText(input.time, 30);
+
+  if (!parseDateParts(date)) {
+    throw new Error("Data inválida.");
+  }
+
+  if (isSunday(date)) {
+    throw new Error("Domingo não está disponível para marcações.");
+  }
+
+  if (!isBookingTimeSlot(time)) {
+    throw new Error("Horário inválido.");
   }
 }
 
@@ -98,6 +148,71 @@ function toSupabaseInsert(booking: Booking) {
   };
 }
 
+export async function listOccupiedTimes(date: string) {
+  const normalizedDate = sanitizeText(date, 30);
+
+  if (!parseDateParts(normalizedDate)) {
+    throw new Error("Data inválida.");
+  }
+
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("booking_time, status")
+      .eq("booking_date", normalizedDate);
+
+    if (error) {
+      throw new Error(`Erro ao ler disponibilidade no Supabase: ${error.message}`);
+    }
+
+    return Array.from(
+      new Set(
+        ((data ?? []) as Array<{ booking_time: string; status: BookingStatus }>)
+          .filter((booking) => isOccupiedStatus(booking.status))
+          .map((booking) => booking.booking_time),
+      ),
+    );
+  }
+
+  const bookings = await listBookings();
+
+  return Array.from(
+    new Set(
+      bookings
+        .filter((booking) => booking.date === normalizedDate && isOccupiedStatus(booking.status))
+        .map((booking) => booking.time),
+    ),
+  );
+}
+
+export async function getBookingAvailability(date: string) {
+  const normalizedDate = sanitizeText(date, 30);
+  const occupiedTimes = await listOccupiedTimes(normalizedDate);
+  const occupied = new Set(occupiedTimes);
+  const slots: BookingAvailabilitySlot[] = BOOKING_TIME_SLOTS.map((time) => ({
+    time,
+    occupied: occupied.has(time),
+    available: !occupied.has(time) && !isSunday(normalizedDate),
+  }));
+
+  return {
+    date: normalizedDate,
+    slots,
+    occupiedTimes,
+    availableTimes: slots.filter((slot) => slot.available).map((slot) => slot.time),
+  };
+}
+
+async function assertSlotAvailable(date: string, time: string) {
+  const occupiedTimes = await listOccupiedTimes(date);
+
+  if (occupiedTimes.includes(time)) {
+    throw new Error(SLOT_TAKEN_MESSAGE);
+  }
+}
+
 export async function listBookings() {
   const supabase = getSupabaseAdmin();
 
@@ -126,43 +241,59 @@ export async function listBookings() {
 }
 
 export async function createBooking(input: BookingInput) {
-  assertBookingInput(input);
+  const run = async () => {
+    assertBookingInput(input);
 
-  const now = new Date().toISOString();
-  const booking: Booking = {
-    id: randomUUID(),
-    name: sanitizeText(input.name, 120),
-    phone: sanitizeText(input.phone, 80),
-    service: sanitizeText(input.service, 120),
-    date: sanitizeText(input.date, 30),
-    time: sanitizeText(input.time, 30),
-    notes: sanitizeText(input.notes, 500),
-    status: "Novo",
-    createdAt: now,
-    updatedAt: now,
-  };
+    const now = new Date().toISOString();
+    const booking: Booking = {
+      id: randomUUID(),
+      name: sanitizeText(input.name, 120),
+      phone: sanitizeText(input.phone, 80),
+      service: sanitizeText(input.service, 120),
+      date: sanitizeText(input.date, 30),
+      time: sanitizeText(input.time, 30),
+      notes: sanitizeText(input.notes, 500),
+      status: "Novo",
+      createdAt: now,
+      updatedAt: now,
+    };
 
-  const supabase = getSupabaseAdmin();
+    await assertSlotAvailable(booking.date, booking.time);
 
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("bookings")
-      .insert(toSupabaseInsert(booking))
-      .select("*")
-      .single();
+    const supabase = getSupabaseAdmin();
 
-    if (error) {
-      throw new Error(`Erro ao guardar marcação no Supabase: ${error.message}`);
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("bookings")
+        .insert(toSupabaseInsert(booking))
+        .select("*")
+        .single();
+
+      if (error) {
+        if (error.code === "23505" || String(error.message).toLowerCase().includes("duplicate")) {
+          throw new Error(SLOT_TAKEN_MESSAGE);
+        }
+
+        throw new Error(`Erro ao guardar marcação no Supabase: ${error.message}`);
+      }
+
+      return fromSupabaseRow(data as SupabaseBookingRow);
     }
 
-    return fromSupabaseRow(data as SupabaseBookingRow);
-  }
+    const bookings = await listBookings();
+    bookings.unshift(booking);
+    await writeBookings(bookings);
 
-  const bookings = await listBookings();
-  bookings.unshift(booking);
-  await writeBookings(bookings);
+    return booking;
+  };
 
-  return booking;
+  const currentRun = createBookingQueue.then(run, run);
+  createBookingQueue = currentRun.then(
+    () => undefined,
+    () => undefined,
+  );
+
+  return currentRun;
 }
 
 export async function updateBookingStatus(id: string, status: string) {

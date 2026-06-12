@@ -1,5 +1,6 @@
 -- JN Barbeiro MVP - Supabase schema
 -- Apply in Supabase SQL Editor before deploying to production.
+-- Safe to run again: does not drop data.
 
 create extension if not exists pgcrypto;
 
@@ -53,10 +54,24 @@ create table if not exists public.gallery_images (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists bookings_created_at_idx on public.bookings (created_at desc);
-create index if not exists bookings_status_idx on public.bookings (status);
-create index if not exists bookings_booking_date_idx on public.bookings (booking_date);
-create index if not exists gallery_images_order_idx on public.gallery_images (display_order);
+create index if not exists bookings_created_at_idx
+on public.bookings (created_at desc);
+
+create index if not exists bookings_status_idx
+on public.bookings (status);
+
+create index if not exists bookings_booking_date_idx
+on public.bookings (booking_date);
+
+-- Bloqueio profissional:
+-- cada data + horário só pode ter uma marcação ativa.
+-- Se estiver Cancelado, o horário volta a ficar disponível.
+create unique index if not exists bookings_unique_active_slot_idx
+on public.bookings (booking_date, booking_time)
+where status <> 'Cancelado';
+
+create index if not exists gallery_images_order_idx
+on public.gallery_images (display_order);
 
 alter table public.bookings enable row level security;
 alter table public.site_config enable row level security;
