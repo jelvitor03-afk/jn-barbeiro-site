@@ -11,7 +11,8 @@ export async function GET(request: NextRequest) {
   if (request.nextUrl.searchParams.get("availability") === "1") {
     try {
       const date = request.nextUrl.searchParams.get("date") ?? "";
-      return NextResponse.json(await getBookingAvailability(date));
+      const service = request.nextUrl.searchParams.get("service") ?? "";
+      return NextResponse.json(await getBookingAvailability(date, service));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Não foi possível consultar a disponibilidade.";
       return NextResponse.json({ error: message }, { status: 400 });

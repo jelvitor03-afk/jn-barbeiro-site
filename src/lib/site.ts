@@ -66,9 +66,9 @@ export function getSiteConfig() {
   const address = publicEnv("NEXT_PUBLIC_BUSINESS_ADDRESS", "Rua Luiz Barroso Nº44, Vila Nova de Famalicão");
 
   return {
-    brandName: "JN Barbeiro",
-    instagramHandle: publicEnv("NEXT_PUBLIC_INSTAGRAM_HANDLE", "jn_barbeir00"),
-    instagramUrl: publicEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://www.instagram.com/jn_barbeir00/"),
+  brandName: publicEnv("NEXT_PUBLIC_SITE_NAME", "JR Barbearia"),
+  instagramHandle: publicEnv("NEXT_PUBLIC_INSTAGRAM_HANDLE", "jr_barbearia"),
+  instagramUrl: publicEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://www.instagram.com/jr_barbearia/"),
     whatsappNumber: publicEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", ""),
     address,
     mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,

@@ -20,15 +20,26 @@ type LooseSupabaseClient = {
 
 let cachedClient: LooseSupabaseClient | null = null;
 
+function isHttpUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function isSupabaseConfigured() {
-  return Boolean(process.env.SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+  const url = process.env.SUPABASE_URL?.trim() || "";
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  return Boolean(url && serviceRoleKey && isHttpUrl(url));
 }
 
 export function getSupabaseAdmin() {
   const url = process.env.SUPABASE_URL?.trim();
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
-  if (!url || !serviceRoleKey) {
+  if (!url || !serviceRoleKey || !isHttpUrl(url)) {
     return null;
   }
 

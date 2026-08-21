@@ -16,7 +16,14 @@ import {
 } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 
-import { BOOKING_STATUSES, type Booking, type BookingStatus } from "@/lib/booking-types";
+import {
+  BOOKING_STATUSES,
+  bookingMinutesToTime,
+  bookingTimeToMinutes,
+  getServiceDurationMinutes,
+  type Booking,
+  type BookingStatus,
+} from "@/lib/booking-types";
 import { createWhatsappUrl, normalizeWhatsappNumber } from "@/lib/whatsapp";
 import { GALLERY_CATEGORIES, type GalleryItem, type GeneralSettings, type PublicService, type SiteConfig } from "@/lib/site-config-types";
 
@@ -25,11 +32,12 @@ type AdminDashboardProps = {
   initialConfig: SiteConfig;
 };
 
-type Tab = "bookings" | "services" | "gallery" | "settings";
+type Tab = "bookings" | "services" | "schedule" | "gallery" | "settings";
 
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: "bookings", label: "Marcações" },
   { id: "services", label: "Serviços e preços" },
+  { id: "schedule", label: "Agenda" },
   { id: "gallery", label: "Galeria" },
   { id: "settings", label: "Configurações do site" },
 ];
@@ -118,6 +126,24 @@ function statusClassName(status: BookingStatus) {
   return classes[status];
 }
 
+function getBookingDuration(booking: Booking) {
+  return getServiceDurationMinutes(booking.service);
+}
+
+function getBookingEndTime(booking: Booking) {
+  return bookingMinutesToTime(bookingTimeToMinutes(booking.time) + getBookingDuration(booking));
+}
+
+function sortBookingsByAgenda(a: Booking, b: Booking) {
+  const dateOrder = a.date.localeCompare(b.date);
+  if (dateOrder !== 0) return dateOrder;
+
+  const timeOrder = a.time.localeCompare(b.time);
+  if (timeOrder !== 0) return timeOrder;
+
+  return a.createdAt.localeCompare(b.createdAt);
+}
+
 export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<Tab>("bookings");
   const [bookings, setBookings] = useState(initialBookings);
@@ -130,6 +156,7 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
   const [uploadCategory, setUploadCategory] = useState<GalleryItem["category"]>("corte");
   const [uploadAsHero, setUploadAsHero] = useState(false);
   const [uploadInputKey, setUploadInputKey] = useState(0);
+  const [closedDateDraft, setClosedDateDraft] = useState("");
   const [filters, setFilters] = useState({ status: "Todos", date: "", search: "" });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -137,6 +164,8 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const exportUrl = useMemo(() => buildExportUrl(filters), [filters]);
+  const agendaBookings = useMemo(() => [...bookings].sort(sortBookingsByAgenda), [bookings]);
+  const closedDates = useMemo(() => [...(settings.closedDates ?? [])].sort(), [settings.closedDates]);
   const statusSummary = useMemo(
     () =>
       BOOKING_STATUSES.map((status) => ({
@@ -213,8 +242,7 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
     }
   }
 
-  async function saveSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function persistSettings(nextSettings: GeneralSettings, message: string) {
     setIsLoading(true);
 
     try {
@@ -222,17 +250,48 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
         await fetch("/api/admin/settings", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(settings),
+          body: JSON.stringify(nextSettings),
         }),
       );
       setConfig((current) => ({ ...current, settings: payload.settings }));
       setSettings(payload.settings);
-      showNotice("Configurações guardadas. A landing já usa estes dados.");
+      showNotice(message);
     } catch (requestError) {
       showError(requestError);
     } finally {
       setIsLoading(false);
     }
+  }
+
+  async function saveSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await persistSettings(settings, "Configurações guardadas. A landing já usa estes dados.");
+  }
+
+  async function closeDate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!closedDateDraft) {
+      showError(new Error("Escolha uma data para fechar a agenda."));
+      return;
+    }
+
+    const nextSettings = {
+      ...settings,
+      closedDates: Array.from(new Set([...(settings.closedDates ?? []), closedDateDraft])).sort(),
+    };
+    await persistSettings(nextSettings, "Agenda fechada para a data selecionada.");
+    setClosedDateDraft("");
+  }
+
+  async function reopenDate(date: string) {
+    await persistSettings(
+      {
+        ...settings,
+        closedDates: (settings.closedDates ?? []).filter((closedDate) => closedDate !== date),
+      },
+      "Agenda reaberta para a data selecionada.",
+    );
   }
 
   async function createService(event: FormEvent<HTMLFormElement>) {
@@ -477,8 +536,8 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
             </div>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h2 className="text-2xl font-bold text-white">Marcações</h2>
-                <p className="mt-1 text-sm text-white/58">Pedidos recebidos pelo formulário público.</p>
+                <h2 className="text-2xl font-bold text-white">Agenda por horario</h2>
+                <p className="mt-1 text-sm text-white/58">Marcacoes ordenadas pelo relogio do dia, com duracao e fim calculado.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-[150px_170px_1fr_auto_auto] lg:min-w-[760px]">
                 <select
@@ -527,14 +586,16 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
             </div>
 
             <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
                 <thead className="border-b border-white/10 text-xs uppercase tracking-[0.12em] text-white/46">
                   <tr>
                     <th className="py-3 pr-4">Nome</th>
                     <th className="py-3 pr-4">WhatsApp</th>
-                    <th className="py-3 pr-4">Serviço</th>
+                    <th className="py-3 pr-4">Servico</th>
+                    <th className="py-3 pr-4">Duracao</th>
                     <th className="py-3 pr-4">Data</th>
-                    <th className="py-3 pr-4">Horário</th>
+                    <th className="py-3 pr-4">Horario</th>
+                    <th className="py-3 pr-4">Fim</th>
                     <th className="py-3 pr-4">Observações</th>
                     <th className="py-3 pr-4">Status</th>
                     <th className="py-3 pr-4">Criado em</th>
@@ -542,13 +603,15 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/8">
-                  {bookings.map((booking) => (
+                  {agendaBookings.map((booking) => (
                     <tr key={booking.id} className="align-top">
                       <td className="py-3 pr-4 font-semibold text-white">{booking.name}</td>
                       <td className="py-3 pr-4 text-white/72">{booking.phone}</td>
                       <td className="py-3 pr-4 text-white/72">{booking.service}</td>
+                      <td className="py-3 pr-4 text-white/72">{getBookingDuration(booking)} min</td>
                       <td className="py-3 pr-4 text-white/72">{booking.date}</td>
                       <td className="py-3 pr-4 text-white/72">{booking.time}</td>
+                      <td className="py-3 pr-4 text-white/72">{getBookingEndTime(booking)}</td>
                       <td className="max-w-[260px] py-3 pr-4 text-white/62">{booking.notes || "-"}</td>
                       <td className="py-3 pr-4">
                         <span className={`mb-2 inline-flex rounded-md border px-2 py-1 text-xs font-bold ${statusClassName(booking.status)}`}>
@@ -615,7 +678,7 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
                   ))}
                   {!bookings.length ? (
                     <tr>
-                      <td className="py-8 text-center text-white/56" colSpan={9}>
+                      <td className="py-8 text-center text-white/56" colSpan={11}>
                         Nenhuma marcação encontrada.
                       </td>
                     </tr>
@@ -727,6 +790,59 @@ export function AdminDashboard({ initialBookings, initialConfig }: AdminDashboar
                 </article>
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {activeTab === "schedule" ? (
+          <section className="mt-6 grid gap-5">
+            <form onSubmit={closeDate} className="rounded-lg border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+              <h2 className="text-2xl font-bold text-white">Agenda</h2>
+              <p className="mt-1 text-sm text-white/58">Feche um dia inteiro quando não houver atendimento.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+                <AdminField label="Data para fechar">
+                  <input
+                    className="field px-3 py-2"
+                    type="date"
+                    value={closedDateDraft}
+                    onChange={(event) => setClosedDateDraft(event.target.value)}
+                  />
+                </AdminField>
+                <div className="flex items-end">
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-copper px-4 py-2 text-sm font-bold text-ink hover:bg-[#B8ADFF] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isLoading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
+                    Fechar agenda
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <section className="rounded-lg border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+              <h3 className="text-lg font-bold text-white">Dias fechados</h3>
+              <div className="mt-4 grid gap-3">
+                {closedDates.map((date) => (
+                  <div key={date} className="flex flex-col gap-3 rounded-md border border-white/10 bg-white/[0.04] p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-semibold text-white">{date}</span>
+                    <button
+                      type="button"
+                      onClick={() => reopenDate(date)}
+                      disabled={isLoading}
+                      className="inline-flex min-h-10 items-center justify-center rounded-md border border-white/14 bg-white/8 px-4 py-2 text-sm font-bold text-white hover:bg-white/14 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Reabrir
+                    </button>
+                  </div>
+                ))}
+                {!closedDates.length ? (
+                  <p className="rounded-md border border-white/10 bg-white/[0.04] p-3 text-sm text-white/58">
+                    Nenhum dia fechado.
+                  </p>
+                ) : null}
+              </div>
+            </section>
           </section>
         ) : null}
 

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "JN Barbeiro | Cortes masculinos em Famalicão",
+  title: "JR Barbearia | Corte, barba e presença premium",
   description:
-    "JN Barbeiro em Vila Nova de Famalicão. Cortes masculinos, degradê, barba e marcações por WhatsApp.",
+    "JR Barbearia oferece cortes masculinos, barba e marcações rápidas por WhatsApp em um design premium e moderno.",
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-PT">
+    <html lang="pt-BR">
       <body>{children}</body>
     </html>
   );

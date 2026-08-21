@@ -12,6 +12,7 @@ export type GeneralSettings = {
   hours: string;
   mapsUrl: string;
   showPrices: boolean;
+  closedDates?: string[];
 };
 
 export type PublicService = {

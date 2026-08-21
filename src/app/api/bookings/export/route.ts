@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="jn-barbeiro-marcacoes.csv"',
+      "Content-Disposition": 'attachment; filename="jr-barbearia-marcacoes.csv"',
     },
   });
 }

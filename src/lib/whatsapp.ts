@@ -1,6 +1,7 @@
 export type BookingMessagePayload = {
   name?: string;
   service?: string;
+  promotion?: string;
   date?: string;
   time?: string;
   notes?: string;
@@ -12,9 +13,10 @@ export function normalizeWhatsappNumber(value?: string) {
 
 export function buildBookingWhatsappMessage(payload: BookingMessagePayload) {
   const lines = [
-    "Olá JN, quero marcar um horário.",
+    "Olá JR, quero marcar um horário.",
     payload.name ? `Nome: ${payload.name}` : null,
     payload.service ? `Serviço: ${payload.service}` : null,
+    payload.promotion ? `Promoção/Pacote: ${payload.promotion}` : null,
     payload.date ? `Data: ${payload.date}` : null,
     payload.time ? `Horário: ${payload.time}` : null,
     payload.notes ? `Observação: ${payload.notes}` : "Observação: Sem observações",

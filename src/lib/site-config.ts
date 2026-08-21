@@ -18,70 +18,71 @@ function publicEnv(key: string, fallback: string) {
 }
 
 const defaultSettings: GeneralSettings = {
-  brandName: publicEnv("NEXT_PUBLIC_SITE_NAME", "JN Barbeiro"),
-  slogan: "Cortes masculinos em Famalicão com acabamento limpo e estilo moderno.",
+  brandName: publicEnv("NEXT_PUBLIC_SITE_NAME", "JR Barbearia"),
+  slogan: "Corte, barba e presença com padrão premium.",
   whatsappNumber: publicEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "351000000000"),
-  instagramHandle: publicEnv("NEXT_PUBLIC_INSTAGRAM_HANDLE", "jn_barbeir00"),
-  instagramUrl: publicEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://www.instagram.com/jn_barbeir00/"),
+  instagramHandle: publicEnv("NEXT_PUBLIC_INSTAGRAM_HANDLE", "jr_barbearia"),
+  instagramUrl: publicEnv("NEXT_PUBLIC_INSTAGRAM_URL", "https://www.instagram.com/jr_barbearia/"),
   address: publicEnv("NEXT_PUBLIC_BUSINESS_ADDRESS", "Rua Luiz Barroso Nº44, Vila Nova de Famalicão"),
-  hours: publicEnv("NEXT_PUBLIC_BUSINESS_HOURS", "09h às 20h"),
+  hours: publicEnv("NEXT_PUBLIC_BUSINESS_HOURS", "10h às 18h"),
   mapsUrl: "",
   showPrices: true,
+  closedDates: [],
 };
 
 const defaultServices: PublicService[] = [
   {
     id: "corte-masculino",
-    name: "Corte masculino",
-    description: "Corte alinhado ao teu estilo, com acabamento limpo e atenção ao detalhe.",
+    name: "Corte Masculino",
+    description: "Corte alinhado, acabamento limpo e presença para o dia a dia.",
     price: "A partir de 10€",
-    duration: "35 min",
-    isActive: true,
-    isFeatured: true,
-  },
-  {
-    id: "degrade",
-    name: "Degradê",
-    description: "Transição limpa, laterais bem trabalhadas e finalização moderna.",
-    price: "A partir de 12€",
-    duration: "45 min",
+    duration: "30 min",
     isActive: true,
     isFeatured: true,
   },
   {
     id: "barba",
     name: "Barba",
-    description: "Barba alinhada, contorno definido e acabamento cuidado.",
-    price: "A partir de 7€",
-    duration: "25 min",
+    description: "Barba alinhada, contorno definido e acabamento com padrão premium.",
+    price: "A partir de 10€",
+    duration: "30 min",
     isActive: true,
-    isFeatured: false,
+    isFeatured: true,
   },
   {
     id: "corte-barba",
-    name: "Corte + barba",
-    description: "Serviço completo para sair com presença e visual pronto.",
-    price: "A partir de 17€",
+    name: "Corte + Barba",
+    description: "Serviço completo para renovar o teu visual com força e estilo.",
+    price: "A partir de 18€",
     duration: "60 min",
     isActive: true,
     isFeatured: true,
   },
   {
-    id: "freestyle-design",
-    name: "Freestyle/design",
-    description: "Detalhes personalizados para quem quer um corte com assinatura própria.",
-    price: "Sob consulta",
-    duration: "50 min",
+    id: "sobrancelha",
+    name: "Sobrancelha",
+    description: "Acabamento de sobrancelha com cuidado preciso e definição natural.",
+    price: "A partir de 8€",
+    duration: "15 min",
     isActive: true,
     isFeatured: false,
   },
   {
-    id: "domicilio",
-    name: "Atendimento ao domicílio",
-    description: "Opção sujeita a confirmação direta com o barbeiro.",
+    id: "acabamento",
+    name: "Acabamento",
+    description: "Toque final com navalha, limpeza e brilho para um visual impecável.",
+    price: "A partir de 10€",
+    duration: "20 min",
+    isActive: true,
+    isFeatured: false,
+  },
+  {
+    id: "pacote-combo",
+    name: "Pacote / Combo",
+    description: "Combo Corte + Barba para quem quer atendimento completo em uma unica marcacao.",
     price: "Sob consulta",
-    duration: "A combinar",
-    isActive: false,
+    duration: "60 min",
+    isActive: true,
     isFeatured: false,
   },
 ];
@@ -105,7 +106,7 @@ const defaultGallery: GalleryItem[] = [
   isActive: true,
   isHero: Boolean(isHero),
   order: index + 1,
-  alt: `Imagem autorizada ou placeholder de ${title}`,
+  alt: `Imagem da JR Barbearia - ${title}`,
 }));
 
 const defaultConfig: SiteConfig = {
@@ -144,6 +145,20 @@ function normalizeBoolean(value: unknown, fallback = false) {
   return typeof value === "boolean" ? value : fallback;
 }
 
+function normalizeClosedDates(value: unknown) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return Array.from(
+    new Set(
+      value
+        .map((date) => normalizeText(date, "", 30))
+        .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)),
+    ),
+  ).sort();
+}
+
 function slugify(value: string) {
   return value
     .normalize("NFD")
@@ -176,6 +191,7 @@ function sanitizeSettings(settings: Partial<GeneralSettings> = {}): GeneralSetti
     hours: normalizeText(settings.hours, defaultConfig.settings.hours, 80),
     mapsUrl,
     showPrices: normalizeBoolean(settings.showPrices, defaultConfig.settings.showPrices),
+    closedDates: normalizeClosedDates(settings.closedDates),
   };
 }
 

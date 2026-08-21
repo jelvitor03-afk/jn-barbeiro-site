@@ -41,7 +41,7 @@ export function AdminLoginForm() {
             <LockKeyhole className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-copper">Painel JN</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-copper">Painel JR</p>
             <h1 className="text-2xl font-bold text-white">Entrar no admin</h1>
           </div>
         </div>

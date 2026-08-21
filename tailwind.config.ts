@@ -8,15 +8,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#080A12",
+        ink: "#050A12",
         graphite: "#11131D",
-        steel: "#1A1D2B",
-        ember: "#3B3F78",
-        copper: "#9B8CFF",
+        steel: "#15243d",
+        ember: "#10335f",
+        copper: "#4f8dff",
         bone: "#F5F5F7",
       },
       boxShadow: {
-        glow: "0 24px 80px rgba(109, 93, 246, 0.22)",
+        glow: "0 24px 80px rgba(79, 141, 255, 0.18)",
       },
     },
   },

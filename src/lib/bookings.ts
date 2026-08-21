@@ -11,6 +11,7 @@ import {
   type BookingStatus,
   type BookingTimeSlot,
 } from "@/lib/booking-types";
+import { getSiteConfig } from "@/lib/site-config";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 
 type BookingFilters = {
@@ -33,6 +34,72 @@ type SupabaseBookingRow = {
 };
 
 const SLOT_TAKEN_MESSAGE = "Este horário acabou de ser preenchido. Escolha outro horário.";
+const DATE_CLOSED_MESSAGE = "Agenda indisponível para esta data.";
+const DATE_CLOSED_PUBLIC_MESSAGE = "Agenda indisponível nesta data.";
+const TIME_UNAVAILABLE_MESSAGE = "Este horário não está disponível.";
+const BUSINESS_OPEN_MINUTES = 10 * 60;
+const BUSINESS_CLOSE_MINUTES = 18 * 60;
+const LUNCH_START_MINUTES = 12 * 60;
+const LUNCH_END_MINUTES = 13 * 60;
+
+const SERVICE_DURATION_MINUTES: Record<string, number> = {
+  "corte masculino": 30,
+  barba: 30,
+  "corte + barba": 60,
+  sobrancelha: 15,
+  acabamento: 20,
+  "pacote / combo": 60,
+  combo: 60,
+};
+
+function normalizeServiceName(value: string) {
+  return sanitizeText(value, 120)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function getServiceDurationMinutes(service: string) {
+  const normalized = normalizeServiceName(service);
+
+  if (SERVICE_DURATION_MINUTES[normalized]) {
+    return SERVICE_DURATION_MINUTES[normalized];
+  }
+
+  if (normalized.includes("corte") && normalized.includes("barba")) return 60;
+  if (normalized.includes("combo") || normalized.includes("pacote")) return 60;
+  if (normalized.includes("barba") || normalized.includes("corte")) return 30;
+  if (normalized.includes("sobrancelha")) return 15;
+  if (normalized.includes("acabamento")) return 20;
+  return 30;
+}
+
+function timeToMinutes(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function overlaps(startA: number, endA: number, startB: number, endB: number) {
+  return startA < endB && startB < endA;
+}
+
+function fitsWithinBusinessHours(start: number, end: number) {
+  return start >= BUSINESS_OPEN_MINUTES && end <= BUSINESS_CLOSE_MINUTES;
+}
+
+function crossesLunch(start: number, end: number) {
+  return overlaps(start, end, LUNCH_START_MINUTES, LUNCH_END_MINUTES);
+}
+
+async function isDateUnavailable(date: string) {
+  if (isSunday(date)) {
+    return true;
+  }
+
+  const config = await getSiteConfig();
+  return (config.settings.closedDates ?? []).includes(date);
+}
+
 let createBookingQueue = Promise.resolve();
 
 function getDataFilePath() {
@@ -85,10 +152,6 @@ function assertBookingInput(input: BookingInput) {
 
   if (!parseDateParts(date)) {
     throw new Error("Data inválida.");
-  }
-
-  if (isSunday(date)) {
-    throw new Error("Domingo não está disponível para marcações.");
   }
 
   if (!isBookingTimeSlot(time)) {
@@ -148,67 +211,93 @@ function toSupabaseInsert(booking: Booking) {
   };
 }
 
-export async function listOccupiedTimes(date: string) {
+async function listOccupiedIntervals(date: string) {
   const normalizedDate = sanitizeText(date, 30);
 
   if (!parseDateParts(normalizedDate)) {
-    throw new Error("Data inválida.");
-  }
-
-  const supabase = getSupabaseAdmin();
-
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("bookings")
-      .select("booking_time, status")
-      .eq("booking_date", normalizedDate);
-
-    if (error) {
-      throw new Error(`Erro ao ler disponibilidade no Supabase: ${error.message}`);
-    }
-
-    return Array.from(
-      new Set(
-        ((data ?? []) as Array<{ booking_time: string; status: BookingStatus }>)
-          .filter((booking) => isOccupiedStatus(booking.status))
-          .map((booking) => booking.booking_time),
-      ),
-    );
+    throw new Error("Data invalida.");
   }
 
   const bookings = await listBookings();
 
-  return Array.from(
-    new Set(
-      bookings
-        .filter((booking) => booking.date === normalizedDate && isOccupiedStatus(booking.status))
-        .map((booking) => booking.time),
-    ),
-  );
+  return bookings
+    .filter((booking) => booking.date === normalizedDate && isOccupiedStatus(booking.status))
+    .map((booking) => {
+      const start = timeToMinutes(booking.time);
+      return {
+        start,
+        end: start + getServiceDurationMinutes(booking.service),
+        time: booking.time,
+      };
+    });
 }
 
-export async function getBookingAvailability(date: string) {
+export async function listOccupiedTimes(date: string) {
+  const intervals = await listOccupiedIntervals(date);
+  const blocked = new Set<string>();
+
+  for (const time of BOOKING_TIME_SLOTS) {
+    const slotStart = timeToMinutes(time);
+
+    if (intervals.some((interval) => slotStart >= interval.start && slotStart < interval.end)) {
+      blocked.add(time);
+    }
+  }
+
+  return Array.from(blocked);
+}
+
+export async function getBookingAvailability(date: string, service = "") {
   const normalizedDate = sanitizeText(date, 30);
-  const occupiedTimes = await listOccupiedTimes(normalizedDate);
-  const occupied = new Set(occupiedTimes);
-  const slots: BookingAvailabilitySlot[] = BOOKING_TIME_SLOTS.map((time) => ({
-    time,
-    occupied: occupied.has(time),
-    available: !occupied.has(time) && !isSunday(normalizedDate),
-  }));
+  const serviceDuration = getServiceDurationMinutes(service);
+  const dateUnavailable = await isDateUnavailable(normalizedDate);
+  const intervals = await listOccupiedIntervals(normalizedDate);
+  const slots: BookingAvailabilitySlot[] = BOOKING_TIME_SLOTS.map((time) => {
+    const slotStart = timeToMinutes(time);
+    const slotEnd = slotStart + serviceDuration;
+    const insideExistingBooking = intervals.some((interval) => slotStart >= interval.start && slotStart < interval.end);
+    const collidesWithService = intervals.some((interval) => overlaps(slotStart, slotEnd, interval.start, interval.end));
+    const available =
+      !dateUnavailable &&
+      fitsWithinBusinessHours(slotStart, slotEnd) &&
+      !crossesLunch(slotStart, slotEnd) &&
+      !collidesWithService;
+
+    return {
+      time,
+      occupied: insideExistingBooking,
+      available,
+    };
+  });
 
   return {
     date: normalizedDate,
+    service,
+    serviceDurationMinutes: serviceDuration,
+    isClosed: dateUnavailable,
+    message: dateUnavailable ? DATE_CLOSED_PUBLIC_MESSAGE : undefined,
     slots,
-    occupiedTimes,
+    occupiedTimes: slots.filter((slot) => slot.occupied).map((slot) => slot.time),
     availableTimes: slots.filter((slot) => slot.available).map((slot) => slot.time),
   };
 }
 
-async function assertSlotAvailable(date: string, time: string) {
-  const occupiedTimes = await listOccupiedTimes(date);
+async function assertSlotAvailable(date: string, time: string, service: string) {
+  if (await isDateUnavailable(date)) {
+    throw new Error(DATE_CLOSED_MESSAGE);
+  }
 
-  if (occupiedTimes.includes(time)) {
+  const serviceDuration = getServiceDurationMinutes(service);
+  const start = timeToMinutes(time);
+  const end = start + serviceDuration;
+
+  if (!fitsWithinBusinessHours(start, end) || crossesLunch(start, end)) {
+    throw new Error(TIME_UNAVAILABLE_MESSAGE);
+  }
+
+  const intervals = await listOccupiedIntervals(date);
+
+  if (intervals.some((interval) => overlaps(start, end, interval.start, interval.end))) {
     throw new Error(SLOT_TAKEN_MESSAGE);
   }
 }
@@ -220,7 +309,9 @@ export async function listBookings() {
     const { data, error } = await supabase
       .from("bookings")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("booking_date", { ascending: true })
+      .order("booking_time", { ascending: true })
+      .order("created_at", { ascending: true });
 
     if (error) {
       throw new Error(`Erro ao ler marcações no Supabase: ${error.message}`);
@@ -237,7 +328,15 @@ export async function listBookings() {
     throw new Error("Ficheiro de marcações inválido.");
   }
 
-  return parsed.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return parsed.sort((a, b) => {
+    const dateOrder = a.date.localeCompare(b.date);
+    if (dateOrder !== 0) return dateOrder;
+
+    const timeOrder = a.time.localeCompare(b.time);
+    if (timeOrder !== 0) return timeOrder;
+
+    return a.createdAt.localeCompare(b.createdAt);
+  });
 }
 
 export async function createBooking(input: BookingInput) {
@@ -258,7 +357,7 @@ export async function createBooking(input: BookingInput) {
       updatedAt: now,
     };
 
-    await assertSlotAvailable(booking.date, booking.time);
+    await assertSlotAvailable(booking.date, booking.time, booking.service);
 
     const supabase = getSupabaseAdmin();
 
